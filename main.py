@@ -1,16 +1,18 @@
 import os
 import tkinter as tk
-from tkinter import ttk, messagebox
-from ttkbootstrap import Style
-from ttkbootstrap.widgets import Entry, Button
+from tkinter import messagebox
+from threading import Thread
+import ttkbootstrap as ttk
 from downloader import download_audio
 
-# Lista de links
 LINKS = []
-
-# Cria a pasta de download
 DOWNLOAD_PATH = os.path.join(os.getcwd(), "downloads")
 os.makedirs(DOWNLOAD_PATH, exist_ok=True)
+
+janela = ttk.Window(themename="darkly")
+janela.title("YouTube para MP3")
+
+status_text = tk.StringVar(value="")
 
 def adicionar_link():
     url = entrada.get().strip()
@@ -21,9 +23,9 @@ def adicionar_link():
 
 def remover_link():
     try:
-        idx = lista_links.curselection()[0]
-        lista_links.delete(idx)
-        del LINKS[idx]
+        selecionado = lista_links.curselection()[0]
+        lista_links.delete(selecionado)
+        del LINKS[selecionado]
     except IndexError:
         messagebox.showinfo("Aviso", "Selecione um link para remover.")
 
@@ -32,50 +34,47 @@ def baixar():
         messagebox.showinfo("Aviso", "Nenhum link adicionado.")
         return
 
-    for link in LINKS:
-        try:
+    progress.start()
+    status_text.set("⏳ Baixando...")
+
+    try:
+        for link in LINKS:
             download_audio(link, DOWNLOAD_PATH)
-        except Exception as e:
-            messagebox.showerror("Erro", f"Erro ao baixar:\n{link}\n{e}")
+    except Exception as e:
+        messagebox.showerror("Erro", f"Falha ao baixar {link}\n{e}")
+        status_text.set("")
+        progress.stop()
+        return
 
-    messagebox.showinfo("Concluído", "Todos os downloads foram finalizados!")
+    status_text.set("✅ Download finalizado!")
+    progress.stop()
 
-# Criação da janela principal
-janela = tk.Tk()
-janela.title("YouTube para MP3")
-janela.geometry("600x450")
-janela.resizable(False, False)
+    # Limpa a lista interna e a Listbox
+    LINKS.clear()
+    lista_links.delete(0, tk.END)
 
-# Aplica tema moderno
-style = Style("superhero")  # ou "superhero", "darkly", "cyborg", etc.
+def baixar_thread():
+    Thread(target=baixar, daemon=True).start()
 
-# Frame principal
-frame = ttk.Frame(janela)
-frame.pack(fill=tk.BOTH, expand=True, padx=20, pady=20)
+entrada = ttk.Entry(janela, width=50)
+entrada.pack(pady=10)
 
-# Entrada + botão adicionar
-entrada = Entry(frame, width=55)
-entrada.grid(row=0, column=0, padx=(0, 10), pady=(0, 10), sticky="w")
+btn_add = ttk.Button(janela, text="Adicionar Link", command=adicionar_link)
+btn_add.pack()
 
-btn_add = Button(frame, text="Adicionar", command=adicionar_link, bootstyle="success")
-btn_add.grid(row=0, column=1, pady=(0, 10), sticky="e")
+lista_links = tk.Listbox(janela, width=60)
+lista_links.pack(pady=10)
 
-# Listbox com Scrollbar
-list_frame = ttk.Frame(frame)
-list_frame.grid(row=1, column=0, columnspan=2, pady=10)
+btn_remove = ttk.Button(janela, text="Remover Selecionado", command=remover_link)
+btn_remove.pack()
 
-lista_links = tk.Listbox(list_frame, width=70, height=12)
-lista_links.pack(side="left", fill="y")
+btn_download = ttk.Button(janela, text="Fazer Download", command=baixar_thread)
+btn_download.pack(pady=20)
 
-scrollbar = ttk.Scrollbar(list_frame, orient="vertical", command=lista_links.yview)
-scrollbar.pack(side="right", fill="y")
-lista_links.config(yscrollcommand=scrollbar.set)
+label_status = ttk.Label(janela, textvariable=status_text, bootstyle="info")
+label_status.pack(pady=10)
 
-# Botões de ação
-btn_remove = Button(frame, text="Remover Selecionado", command=remover_link, bootstyle="warning")
-btn_remove.grid(row=2, column=0, sticky="w", pady=(10, 0))
-
-btn_download = Button(frame, text="Baixar Todos", command=baixar, bootstyle="primary")
-btn_download.grid(row=2, column=1, sticky="e", pady=(10, 0))
+progress = ttk.Progressbar(janela, mode="indeterminate", length=200, bootstyle="info")
+progress.pack(pady=10)
 
 janela.mainloop()
