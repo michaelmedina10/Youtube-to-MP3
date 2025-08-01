@@ -1,0 +1,4 @@
+yt_dlp==2025.7.21
+ttkbootstrap==1.14.2
+
+pyinstaller==6.14.2
