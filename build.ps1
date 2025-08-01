@@ -15,6 +15,7 @@ pip install -r requirements.txt
 $arguments = @(
     "--noconfirm",
     "--onefile",
+    "--windowed",
     "--name", $nomeDoExe,
     "--add-data", "$ffmpegPath;.",
     "--hidden-import=tkinter",
